@@ -60,6 +60,33 @@ bundle:
   name: krateo-private-ca
   key: ca.crt
   namespaces: []
+  # OPTIONAL: the same public certificate ALSO as a Secret, for software that can only read a CA from a
+  # Secret. Off by default. It renders a SECOND Bundle of its own (the ConfigMap Bundle above is not
+  # touched), named `bundle.secret.name`, with only a Secret target: trust-manager names every target
+  # after its Bundle, so this name is the name of the Secret written into each listed namespace.
+  #
+  # The source is `tls.crt` of the CA's Secret, never `tls.key`. The CA's own Secret (named `ca.name`,
+  # in this release's namespace) holds the private key: the name below must therefore differ from
+  # `ca.name`, from `bundle.name` and from `<ca.name>-bootstrap`, and `namespaces` must not contain this
+  # release's namespace. The render refuses each of these, naming the key.
+  #
+  # NEEDED OUTSIDE THIS CHART, in trust-manager's own release (without it the Bundle reports Synced=False,
+  # reason SyncSecretTargetFailed, and no Secret appears):
+  #   secretTargets:
+  #     enabled: true
+  #     authorizedSecrets:
+  #       - <the value of bundle.secret.name, exactly>
+  # Doing so grants trust-manager read access to ALL Secrets in scope (cluster-wide, or the namespaces
+  # of `app.targetNamespaces` plus the trust namespace); only create/patch/delete are limited to the
+  # authorized names. Authorize this one name, never `authorizedSecretsAll`.
+  # To limit that read access, run trust-manager with `app.targetNamespaces` (it then gets Roles in those
+  # namespaces instead of a ClusterRole): list every namespace of `bundle.secret.namespaces` there, they
+  # must exist, and the same namespaces must be in both lists.
+  secret:
+    enabled: false
+    name: ""
+    key: ca.crt
+    namespaces: []
 
 # The namespace trust-manager reads Bundle sources from (its `app.trust.namespace`). MUST equal the
 # release namespace, which must also be cert-manager's cluster resource namespace (checked at render).
