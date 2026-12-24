@@ -62,3 +62,16 @@ and only the DNS names its issuance entry allows. Clients mount the ConfigMap `<
 | allowed name, other namespace | never approved (no policy selects it), never signed |
 | leaf against the published bundle | `openssl verify` OK; the leaf carries an Authority Key Identifier |
 | `maxDuration` set, Certificate without `spec.duration` | Denied (`spec.constraints.maxDuration: Invalid value: "nil"`) |
+
+## If a certificate is not issued
+
+Look at the `CertificateRequest` first (`kubectl describe certificaterequest -n <namespace>`), not at the
+`Certificate`: the approval decision is on the request.
+
+| what you see | meaning (measured with approver-policy v0.29.0, cert-manager's own approver limited to other issuers) |
+|---|---|
+| request `Denied` | the name is not in any issuance entry, or the request asks for more than the entry allows; the condition message names the field |
+| request stays pending, no error | no policy selects it, typically a listed name asked for from a namespace the entry does not list |
+
+After a `Denied` request, cert-manager waits up to 1 hour before it creates the next one. This also
+holds when the policy was corrected in the meantime, so a fix is not seen at once.
