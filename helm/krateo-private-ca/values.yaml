@@ -70,6 +70,10 @@ bundle:
   # `ca.name`, from `bundle.name` and from `<ca.name>-bootstrap`, and `namespaces` must not contain this
   # release's namespace. The render refuses each of these, naming the key.
   #
+  # If a Secret of this name already exists in a listed namespace, trust-manager takes it over: it adds its
+  # key, becomes its owner, and when the Bundle goes the whole Secret is deleted, including keys that were
+  # there before (measured, trust-manager v0.20.0). Choose a name nothing else uses.
+  #
   # NEEDED OUTSIDE THIS CHART, in trust-manager's own release (without it the Bundle reports Synced=False,
   # reason SyncSecretTargetFailed, and no Secret appears):
   #   secretTargets:

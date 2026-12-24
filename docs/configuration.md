@@ -33,6 +33,8 @@ namespace) holds the private key. The render therefore refuses, naming the key: 
 equal to `ca.name`, `bundle.name` or `<ca.name>-bootstrap`; no `namespaces`; the release namespace in
 `namespaces`.
 
+If a Secret of this name already exists in a listed namespace, trust-manager takes it over: it adds its key, becomes its owner, and when the Bundle goes the whole Secret is deleted, including keys that were there before (measured, trust-manager v0.20.0). Choose a name nothing else uses.
+
 Outside this chart, trust-manager's own release must allow exactly this Secret name, or the Bundle
 reports `Synced=False` (reason `SyncSecretTargetFailed`, the message says trust-manager is forbidden to patch that Secret) and no Secret appears (measured, trust-manager v0.20.0):
 
