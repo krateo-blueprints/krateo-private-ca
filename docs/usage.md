@@ -77,6 +77,6 @@ After a `Denied` request, cert-manager waits before it creates the next one: up 
 time, and longer with every further refusal (measured: 2 hours after the second attempt). This also
 holds when the policy was corrected in the meantime, so a fix is not seen at once.
 
-To end the wait for a denied request, correct the entry and then run `cmctl renew <certificate> -n <namespace>`,
-which starts a new attempt at once. In the one measurement it had to be run twice, because the first
-run still met the old denied request (measured once).
+To end the wait for a denied request, correct the entry, delete the denied `CertificateRequest` and then run
+`cmctl renew <certificate> -n <namespace>` once: the certificate was issued at once (measured once). Without deleting the
+request, the first `cmctl renew` still met the old denied one and had to be run a second time (measured once).
