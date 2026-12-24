@@ -1,0 +1,13 @@
+{{- if .Values.bundle.secret.enabled }}
+The CA certificate is also published as the Secret "{{ .Values.bundle.secret.name }}" (key "{{ .Values.bundle.secret.key }}") in: {{ join ", " .Values.bundle.secret.namespaces }}.
+
+That needs trust-manager to be allowed to write exactly this Secret. In trust-manager's own release:
+
+  secretTargets:
+    enabled: true
+    authorizedSecrets:
+      - {{ .Values.bundle.secret.name }}
+
+Without it the Bundle "{{ .Values.bundle.secret.name }}" reports Synced=False and no Secret appears.
+Doing so grants trust-manager read access to all Secrets in its scope; authorize this one name only.
+{{- end }}

@@ -17,3 +17,4 @@ timestamp: 2026-11-11T00:00:00Z
 | `CertificateRequestPolicy` + `ClusterRole`/`ClusterRoleBinding` | `<ca.name>-bootstrap` | approves the CA's own request |
 | `CertificateRequestPolicy` + `ClusterRole`/`ClusterRoleBinding` | `<ca.name>-<issuance.name>` | approves one consumer's names |
 | `Bundle` | `<bundle.name>` | the CA certificate as a ConfigMap in each target namespace |
+| `Bundle` (only with `bundle.secret.enabled`) | `<bundle.secret.name>` | the CA certificate as a Secret in each of `bundle.secret.namespaces`; needs trust-manager `secretTargets` |

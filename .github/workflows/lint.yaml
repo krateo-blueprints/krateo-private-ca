@@ -37,6 +37,8 @@ jobs:
           set -euo pipefail
           python3 -m pip install --quiet pyyaml
           python3 hack/check-schema-required.py
+          # The optional Secret copy of the CA certificate: safe names and namespaces, closed schema, default untouched.
+          python3 hack/check-bundle-secret.py
           sed -i "s/CHART_VERSION/0.0.0-ci/g" helm/krateo-private-ca/Chart.yaml
           # The layout guard must refuse a release namespace that is not the trust namespace.
           if helm template r helm/krateo-private-ca -n not-cert-manager >/dev/null 2>&1; then
@@ -77,4 +79,5 @@ jobs:
           set -euo pipefail
           sed -i "s/CHART_VERSION/0.0.0-ci/g" helm/krateo-private-ca/Chart.yaml
           helm lint helm/krateo-private-ca -n cert-manager -f examples/keycloak-openstack/values.yaml
+          helm lint helm/krateo-private-ca -n cert-manager --set bundle.secret.enabled=true --set bundle.secret.name=krateo-ca-cert --set 'bundle.secret.namespaces={app}'
           helm template r helm/krateo-private-ca -n cert-manager --set global.injected=true >/dev/null

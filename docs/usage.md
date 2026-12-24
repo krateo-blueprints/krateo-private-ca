@@ -62,3 +62,21 @@ and only the DNS names its issuance entry allows. Clients mount the ConfigMap `<
 | allowed name, other namespace | never approved (no policy selects it), never signed |
 | leaf against the published bundle | `openssl verify` OK; the leaf carries an Authority Key Identifier |
 | `maxDuration` set, Certificate without `spec.duration` | Denied (`spec.constraints.maxDuration: Invalid value: "nil"`) |
+
+## If a certificate is not issued
+
+Look at the `CertificateRequest` first (`kubectl describe certificaterequest -n <namespace>`), not at the
+`Certificate`: the approval decision is on the request.
+
+| what you see | meaning (measured with approver-policy v0.29.0, cert-manager's own approver limited to other issuers) |
+|---|---|
+| request `Denied` | the name is not in any issuance entry, or the request asks for more than the entry allows; the condition message names the field |
+| request stays pending, no error | no policy covers its namespace; the request is ignored, not denied, and it is issued by itself seconds after an issuance entry covering it is added (measured: 6 s). Nothing else to do |
+
+After a `Denied` request, cert-manager waits before it creates the next one: up to 1 hour the first
+time, and longer with every further refusal (measured: 2 hours after the second attempt). This also
+holds when the policy was corrected in the meantime, so a fix is not seen at once.
+
+To end the wait for a denied request, correct the entry, delete the denied `CertificateRequest` and then run
+`cmctl renew <certificate> -n <namespace>` once: the certificate was issued at once (measured once). Without deleting the
+request, the first `cmctl renew` still met the old denied one and had to be run a second time (measured once).

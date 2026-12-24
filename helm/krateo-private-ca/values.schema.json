@@ -124,6 +124,39 @@
             "type": "string",
             "minLength": 1
           }
+        },
+        "secret": {
+          "description": "Optional: the CA certificate also as a Secret, from a second Bundle of its own. Needs trust-manager's secretTargets (enabled, and this name in authorizedSecrets).",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "name": {
+              "description": "Name of the second Bundle and so of the Secret in each namespace. Required when enabled; must differ from ca.name, bundle.name and the bootstrap Issuer name.",
+              "type": "string",
+              "pattern": "^([a-z0-9]([-a-z0-9.]*[a-z0-9])?)?$",
+              "maxLength": 253
+            },
+            "key": {
+              "description": "The data key holding the certificate in the Secret.",
+              "type": "string",
+              "pattern": "^[-._a-zA-Z0-9]+$",
+              "minLength": 1,
+              "maxLength": 253
+            },
+            "namespaces": {
+              "description": "Namespaces that receive the Secret. Must not contain the release namespace.",
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
+                "minLength": 1,
+                "maxLength": 63
+              }
+            }
+          }
         }
       }
     },
