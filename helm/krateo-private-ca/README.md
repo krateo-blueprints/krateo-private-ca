@@ -12,8 +12,7 @@ Install these three in the namespace `cert-manager`, in this order:
 | cert-manager's approver-policy | none |
 | trust-manager | `app.trust.namespace: cert-manager` and `app.webhook.tls.approverPolicy.enabled: true` |
 
-Then create this blueprint, also in the namespace `cert-manager`. **Create it once per cluster.** A second copy with the same `ca.name` shares the
-objects of the first, and deleting it deletes them too, among them the ClusterIssuer that signs.
+Then create this blueprint, also in the namespace `cert-manager`. A second copy with the same `ca.name` is refused.
 
 ## What you choose
 - `issuance`: which names may be signed, and for which namespaces. Empty at first: it signs nothing until you add an entry.
