@@ -1,8 +1,7 @@
 {{- /*
-One private CA per name. The objects below exist once in the whole cluster, and Krateo takes over objects that already exist: without this
-check a second installation would share those of the first one, and deleting it would delete them. Only objects this installation would create
-are looked up, each by its name. An object of the same release passes (an update); the CA's Secret, which stays after a deletion, isn't
-looked at. This template renders nothing. `helm template` sees no cluster: no check.
+One private CA per name. Objects this installation would create that belong to another installation are refused; an object of the same
+release passes (an update). The CA's Secret, which stays after a deletion, isn't looked at. Renders nothing. `helm template` sees no
+cluster: no check.
 */ -}}
 {{- define "krateo-private-ca.isOther" -}}
 {{- $o := index . 0 -}}{{- $r := index . 1 -}}
