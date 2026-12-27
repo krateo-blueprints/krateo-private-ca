@@ -48,4 +48,6 @@ certificate of this authority any more, remove it:
 kubectl -n cert-manager delete secret krateo-private-ca
 ```
 
+To remove the blueprint itself from your platform, read [Remove a blueprint](https://krateo-platformops.github.io/krateo-docs/next/self-service/blueprints/publish-a-blueprint#remove-a-blueprint) first.
+
 More settings and examples: <https://github.com/krateo-blueprints/krateo-private-ca/tree/main/docs>
