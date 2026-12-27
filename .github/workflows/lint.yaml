@@ -59,6 +59,30 @@ jobs:
           print("renders", kinds)
           PY
 
+  unittest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install Helm
+        uses: azure/setup-helm@v5
+        with:
+          version: v3.19.0 # helm-unittest 1.2.1 is proven with this helm
+
+      # A second private CA with the same name is refused; an update and a left-over Secret are not. The stand-in objects need this plugin.
+      - name: helm-unittest (REQUIRED, fails without the plugin)
+        run: |
+          set -euo pipefail
+          helm plugin install https://github.com/helm-unittest/helm-unittest --version 1.2.1
+          sed -i "s/CHART_VERSION/0.0.0-ci/g" helm/krateo-private-ca/Chart.yaml
+          out=$(helm unittest helm/krateo-private-ca | tee /dev/stderr)
+          grep -qE 'Tests: +9 passed, 9 total' <<< "$out" || { echo "::error::expected 9 passing tests"; exit 1; }
+          # and the check is what refuses: without it exactly the seven tests that expect a refusal fail
+          cp -R helm/krateo-private-ca /tmp/without && echo '{{/* removed */}}' > /tmp/without/templates/once.yaml
+          out=$(helm unittest /tmp/without | tee /dev/stderr || true)
+          grep -qE 'Tests: +7 failed, 2 passed, 9 total' <<< "$out" || { echo "::error::expected 7 failing tests without the check"; exit 1; }
+
   lint:
     runs-on: ubuntu-latest
     steps:

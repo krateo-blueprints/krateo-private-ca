@@ -1,0 +1,254 @@
+suite: one private CA per name, all objects belong to this release, an update passes
+templates:
+  - templates/once.yaml
+release:
+  name: mine
+  namespace: cert-manager
+set:
+  issuance: [{name: web, namespaces: [app], dnsNames: [web.app.svc]}]
+  bundle.namespaces: [app]
+  bundle.secret: {enabled: true, name: ca-copy, key: ca.crt, namespaces: [app]}
+kubernetesProvider:
+  scheme:
+    "cert-manager.io/v1/ClusterIssuer": {gvr: {group: cert-manager.io, version: v1, resource: clusterissuers}, namespaced: false}
+    "policy.cert-manager.io/v1alpha1/CertificateRequestPolicy": {gvr: {group: policy.cert-manager.io, version: v1alpha1, resource: certificaterequestpolicies}, namespaced: false}
+    "trust.cert-manager.io/v1alpha1/Bundle": {gvr: {group: trust.cert-manager.io, version: v1alpha1, resource: bundles}, namespaced: false}
+    "v1/Secret": {gvr: {version: v1, resource: secrets}, namespaced: true}
+  objects:
+    - apiVersion: cert-manager.io/v1
+      kind: ClusterIssuer
+      metadata: {name: krateo-private-ca, annotations: {meta.helm.sh/release-name: mine, meta.helm.sh/release-namespace: cert-manager}}
+    - apiVersion: policy.cert-manager.io/v1alpha1
+      kind: CertificateRequestPolicy
+      metadata: {name: krateo-private-ca-bootstrap, annotations: {meta.helm.sh/release-name: mine, meta.helm.sh/release-namespace: cert-manager}}
+    - apiVersion: policy.cert-manager.io/v1alpha1
+      kind: CertificateRequestPolicy
+      metadata: {name: krateo-private-ca-web, annotations: {meta.helm.sh/release-name: mine, meta.helm.sh/release-namespace: cert-manager}}
+    - apiVersion: trust.cert-manager.io/v1alpha1
+      kind: Bundle
+      metadata: {name: krateo-private-ca, annotations: {meta.helm.sh/release-name: mine, meta.helm.sh/release-namespace: cert-manager}}
+    - apiVersion: trust.cert-manager.io/v1alpha1
+      kind: Bundle
+      metadata: {name: ca-copy, annotations: {meta.helm.sh/release-name: mine, meta.helm.sh/release-namespace: cert-manager}}
+tests:
+  - it: all objects belong to this release, an update passes
+    asserts:
+      - hasDocuments: {count: 0}
+
+---
+suite: one private CA per name, only the Secret of an earlier installation is there, passes
+templates:
+  - templates/once.yaml
+release:
+  name: mine
+  namespace: cert-manager
+set:
+  issuance: [{name: web, namespaces: [app], dnsNames: [web.app.svc]}]
+  bundle.namespaces: [app]
+  bundle.secret: {enabled: true, name: ca-copy, key: ca.crt, namespaces: [app]}
+kubernetesProvider:
+  scheme:
+    "cert-manager.io/v1/ClusterIssuer": {gvr: {group: cert-manager.io, version: v1, resource: clusterissuers}, namespaced: false}
+    "policy.cert-manager.io/v1alpha1/CertificateRequestPolicy": {gvr: {group: policy.cert-manager.io, version: v1alpha1, resource: certificaterequestpolicies}, namespaced: false}
+    "trust.cert-manager.io/v1alpha1/Bundle": {gvr: {group: trust.cert-manager.io, version: v1alpha1, resource: bundles}, namespaced: false}
+    "v1/Secret": {gvr: {version: v1, resource: secrets}, namespaced: true}
+  objects:
+    - apiVersion: v1
+      kind: Secret
+      metadata: {name: krateo-private-ca, namespace: cert-manager}
+tests:
+  - it: only the Secret of an earlier installation is there, passes
+    asserts:
+      - hasDocuments: {count: 0}
+
+---
+suite: one private CA per name, the ClusterIssuer of another release name is refused
+templates:
+  - templates/once.yaml
+release:
+  name: mine
+  namespace: cert-manager
+set:
+  issuance: [{name: web, namespaces: [app], dnsNames: [web.app.svc]}]
+  bundle.namespaces: [app]
+  bundle.secret: {enabled: true, name: ca-copy, key: ca.crt, namespaces: [app]}
+kubernetesProvider:
+  scheme:
+    "cert-manager.io/v1/ClusterIssuer": {gvr: {group: cert-manager.io, version: v1, resource: clusterissuers}, namespaced: false}
+    "policy.cert-manager.io/v1alpha1/CertificateRequestPolicy": {gvr: {group: policy.cert-manager.io, version: v1alpha1, resource: certificaterequestpolicies}, namespaced: false}
+    "trust.cert-manager.io/v1alpha1/Bundle": {gvr: {group: trust.cert-manager.io, version: v1alpha1, resource: bundles}, namespaced: false}
+    "v1/Secret": {gvr: {version: v1, resource: secrets}, namespaced: true}
+  objects:
+    - apiVersion: cert-manager.io/v1
+      kind: ClusterIssuer
+      metadata: {name: krateo-private-ca, annotations: {meta.helm.sh/release-name: other, meta.helm.sh/release-namespace: cert-manager}}
+tests:
+  - it: the ClusterIssuer of another release name is refused
+    asserts:
+      - failedTemplate:
+          errorPattern: 'its ClusterIssuer belongs to another installation'
+
+---
+suite: one private CA per name, the ClusterIssuer of the same release name in another namespace is refused
+templates:
+  - templates/once.yaml
+release:
+  name: mine
+  namespace: cert-manager
+set:
+  issuance: [{name: web, namespaces: [app], dnsNames: [web.app.svc]}]
+  bundle.namespaces: [app]
+  bundle.secret: {enabled: true, name: ca-copy, key: ca.crt, namespaces: [app]}
+kubernetesProvider:
+  scheme:
+    "cert-manager.io/v1/ClusterIssuer": {gvr: {group: cert-manager.io, version: v1, resource: clusterissuers}, namespaced: false}
+    "policy.cert-manager.io/v1alpha1/CertificateRequestPolicy": {gvr: {group: policy.cert-manager.io, version: v1alpha1, resource: certificaterequestpolicies}, namespaced: false}
+    "trust.cert-manager.io/v1alpha1/Bundle": {gvr: {group: trust.cert-manager.io, version: v1alpha1, resource: bundles}, namespaced: false}
+    "v1/Secret": {gvr: {version: v1, resource: secrets}, namespaced: true}
+  objects:
+    - apiVersion: cert-manager.io/v1
+      kind: ClusterIssuer
+      metadata: {name: krateo-private-ca, annotations: {meta.helm.sh/release-name: mine, meta.helm.sh/release-namespace: elsewhere}}
+tests:
+  - it: the ClusterIssuer of the same release name in another namespace is refused
+    asserts:
+      - failedTemplate:
+          errorPattern: 'its ClusterIssuer belongs to another installation'
+
+---
+suite: one private CA per name, a ClusterIssuer that somebody made by hand is refused
+templates:
+  - templates/once.yaml
+release:
+  name: mine
+  namespace: cert-manager
+set:
+  issuance: [{name: web, namespaces: [app], dnsNames: [web.app.svc]}]
+  bundle.namespaces: [app]
+  bundle.secret: {enabled: true, name: ca-copy, key: ca.crt, namespaces: [app]}
+kubernetesProvider:
+  scheme:
+    "cert-manager.io/v1/ClusterIssuer": {gvr: {group: cert-manager.io, version: v1, resource: clusterissuers}, namespaced: false}
+    "policy.cert-manager.io/v1alpha1/CertificateRequestPolicy": {gvr: {group: policy.cert-manager.io, version: v1alpha1, resource: certificaterequestpolicies}, namespaced: false}
+    "trust.cert-manager.io/v1alpha1/Bundle": {gvr: {group: trust.cert-manager.io, version: v1alpha1, resource: bundles}, namespaced: false}
+    "v1/Secret": {gvr: {version: v1, resource: secrets}, namespaced: true}
+  objects:
+    - apiVersion: cert-manager.io/v1
+      kind: ClusterIssuer
+      metadata: {name: krateo-private-ca, labels: {made: by-hand}}
+tests:
+  - it: a ClusterIssuer that somebody made by hand is refused
+    asserts:
+      - failedTemplate:
+          errorPattern: 'its ClusterIssuer belongs to another installation'
+
+---
+suite: one private CA per name, the bootstrap policy of another release is refused
+templates:
+  - templates/once.yaml
+release:
+  name: mine
+  namespace: cert-manager
+set:
+  issuance: [{name: web, namespaces: [app], dnsNames: [web.app.svc]}]
+  bundle.namespaces: [app]
+  bundle.secret: {enabled: true, name: ca-copy, key: ca.crt, namespaces: [app]}
+kubernetesProvider:
+  scheme:
+    "cert-manager.io/v1/ClusterIssuer": {gvr: {group: cert-manager.io, version: v1, resource: clusterissuers}, namespaced: false}
+    "policy.cert-manager.io/v1alpha1/CertificateRequestPolicy": {gvr: {group: policy.cert-manager.io, version: v1alpha1, resource: certificaterequestpolicies}, namespaced: false}
+    "trust.cert-manager.io/v1alpha1/Bundle": {gvr: {group: trust.cert-manager.io, version: v1alpha1, resource: bundles}, namespaced: false}
+    "v1/Secret": {gvr: {version: v1, resource: secrets}, namespaced: true}
+  objects:
+    - apiVersion: cert-manager.io/v1
+      kind: ClusterIssuer
+      metadata: {name: krateo-private-ca, annotations: {meta.helm.sh/release-name: mine, meta.helm.sh/release-namespace: cert-manager}}
+    - apiVersion: policy.cert-manager.io/v1alpha1
+      kind: CertificateRequestPolicy
+      metadata: {name: krateo-private-ca-bootstrap, annotations: {meta.helm.sh/release-name: other, meta.helm.sh/release-namespace: cert-manager}}
+tests:
+  - it: the bootstrap policy of another release is refused
+    asserts:
+      - failedTemplate:
+          errorPattern: 'A CertificateRequestPolicy this installation would create'
+
+---
+suite: one private CA per name, an issuance policy of another release is refused
+templates:
+  - templates/once.yaml
+release:
+  name: mine
+  namespace: cert-manager
+set:
+  issuance: [{name: web, namespaces: [app], dnsNames: [web.app.svc]}]
+  bundle.namespaces: [app]
+  bundle.secret: {enabled: true, name: ca-copy, key: ca.crt, namespaces: [app]}
+kubernetesProvider:
+  scheme:
+    "cert-manager.io/v1/ClusterIssuer": {gvr: {group: cert-manager.io, version: v1, resource: clusterissuers}, namespaced: false}
+    "policy.cert-manager.io/v1alpha1/CertificateRequestPolicy": {gvr: {group: policy.cert-manager.io, version: v1alpha1, resource: certificaterequestpolicies}, namespaced: false}
+    "trust.cert-manager.io/v1alpha1/Bundle": {gvr: {group: trust.cert-manager.io, version: v1alpha1, resource: bundles}, namespaced: false}
+    "v1/Secret": {gvr: {version: v1, resource: secrets}, namespaced: true}
+  objects:
+    - apiVersion: policy.cert-manager.io/v1alpha1
+      kind: CertificateRequestPolicy
+      metadata: {name: krateo-private-ca-web, annotations: {meta.helm.sh/release-name: other, meta.helm.sh/release-namespace: cert-manager}}
+tests:
+  - it: an issuance policy of another release is refused
+    asserts:
+      - failedTemplate:
+          errorPattern: 'A CertificateRequestPolicy this installation would create'
+
+---
+suite: one private CA per name, the Bundle of another release is refused
+templates:
+  - templates/once.yaml
+release:
+  name: mine
+  namespace: cert-manager
+set:
+  issuance: [{name: web, namespaces: [app], dnsNames: [web.app.svc]}]
+  bundle.namespaces: [app]
+  bundle.secret: {enabled: true, name: ca-copy, key: ca.crt, namespaces: [app]}
+kubernetesProvider:
+  scheme:
+    "cert-manager.io/v1/ClusterIssuer": {gvr: {group: cert-manager.io, version: v1, resource: clusterissuers}, namespaced: false}
+    "policy.cert-manager.io/v1alpha1/CertificateRequestPolicy": {gvr: {group: policy.cert-manager.io, version: v1alpha1, resource: certificaterequestpolicies}, namespaced: false}
+    "trust.cert-manager.io/v1alpha1/Bundle": {gvr: {group: trust.cert-manager.io, version: v1alpha1, resource: bundles}, namespaced: false}
+    "v1/Secret": {gvr: {version: v1, resource: secrets}, namespaced: true}
+  objects:
+    - apiVersion: trust.cert-manager.io/v1alpha1
+      kind: Bundle
+      metadata: {name: krateo-private-ca, annotations: {meta.helm.sh/release-name: other, meta.helm.sh/release-namespace: cert-manager}}
+tests:
+  - it: the Bundle of another release is refused
+    asserts:
+      - failedTemplate:
+          errorPattern: 'A Bundle this installation would create'
+
+---
+suite: one private CA per name, the second Bundle of another release is refused
+templates:
+  - templates/once.yaml
+release:
+  name: mine
+  namespace: cert-manager
+set:
+  issuance: [{name: web, namespaces: [app], dnsNames: [web.app.svc]}]
+  bundle.namespaces: [app]
+  bundle.secret: {enabled: true, name: ca-copy, key: ca.crt, namespaces: [app]}
+kubernetesProvider:
+  scheme:
+    "cert-manager.io/v1/ClusterIssuer": {gvr: {group: cert-manager.io, version: v1, resource: clusterissuers}, namespaced: false}
+    "policy.cert-manager.io/v1alpha1/CertificateRequestPolicy": {gvr: {group: policy.cert-manager.io, version: v1alpha1, resource: certificaterequestpolicies}, namespaced: false}
+    "trust.cert-manager.io/v1alpha1/Bundle": {gvr: {group: trust.cert-manager.io, version: v1alpha1, resource: bundles}, namespaced: false}
+    "v1/Secret": {gvr: {version: v1, resource: secrets}, namespaced: true}
+  objects:
+    - apiVersion: trust.cert-manager.io/v1alpha1
+      kind: Bundle
+      metadata: {name: ca-copy, annotations: {meta.helm.sh/release-name: other, meta.helm.sh/release-namespace: cert-manager}}
+tests:
+  - it: the second Bundle of another release is refused
+    asserts:
+      - failedTemplate:
+          errorPattern: 'A Bundle this installation would create'

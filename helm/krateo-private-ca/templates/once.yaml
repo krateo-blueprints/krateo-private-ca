@@ -1,0 +1,30 @@
+{{- /*
+One private CA per name. Objects this installation would create that belong to another installation are refused; an object of the same
+release passes (an update). The CA's Secret, which stays after a deletion, isn't looked at. Renders nothing. `helm template` sees no
+cluster: no check.
+*/ -}}
+{{- define "krateo-private-ca.isOther" -}}
+{{- $o := index . 0 -}}{{- $r := index . 1 -}}
+{{- if $o -}}
+{{- $a := $o.metadata.annotations | default dict -}}
+{{- if or (ne (index $a "meta.helm.sh/release-name" | default "") $r.Name) (ne (index $a "meta.helm.sh/release-namespace" | default "") $r.Namespace) -}}yes{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- if include "krateo-private-ca.isOther" (list (lookup "cert-manager.io/v1" "ClusterIssuer" "" .Values.ca.name) .Release) }}
+{{- fail "A private certificate authority with this name already exists in this cluster: its ClusterIssuer belongs to another installation. Use that one and delete this installation. This lists the installations: kubectl get clusterissuers -L app.kubernetes.io/instance" }}
+{{- end }}
+{{- $policies := list (printf "%s-bootstrap" .Values.ca.name) }}
+{{- range .Values.issuance }}{{ $policies = append $policies (printf "%s-%s" $.Values.ca.name .name) }}{{ end }}
+{{- range $policies }}
+{{- if include "krateo-private-ca.isOther" (list (lookup "policy.cert-manager.io/v1alpha1" "CertificateRequestPolicy" "" .) $.Release) }}
+{{- fail "A CertificateRequestPolicy this installation would create already belongs to another installation. Choose other names for the entries in issuance. This lists the installations: kubectl get certificaterequestpolicies -L app.kubernetes.io/instance" }}
+{{- end }}
+{{- end }}
+{{- $bundles := list }}
+{{- if and .Values.bundle.enabled .Values.bundle.namespaces }}{{ $bundles = append $bundles .Values.bundle.name }}{{ end }}
+{{- if .Values.bundle.secret.enabled }}{{ $bundles = append $bundles .Values.bundle.secret.name }}{{ end }}
+{{- range $bundles }}
+{{- if include "krateo-private-ca.isOther" (list (lookup "trust.cert-manager.io/v1alpha1" "Bundle" "" .) $.Release) }}
+{{- fail "A Bundle this installation would create already belongs to another installation. Choose another bundle.name or bundle.secret.name. This lists the installations: kubectl get bundles.trust.cert-manager.io -L app.kubernetes.io/instance" }}
+{{- end }}
+{{- end }}
