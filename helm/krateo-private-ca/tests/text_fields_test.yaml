@@ -1,0 +1,121 @@
+suite: text fields are checked and quoted
+release:
+  name: mine
+  namespace: cert-manager
+tests:
+  - it: the schema checks names, namespaces, keys and durations
+    template: templates/ca.yaml
+    set:
+      ca.name: &text "x\"\n---\ny: 'z'"
+      ca.duration: *text
+      ca.renewBefore: *text
+      certManager.serviceAccount.name: *text
+      certManager.serviceAccount.namespace: *text
+      maxDuration: *text
+      bundle.name: *text
+      bundle.key: *text
+      bundle.secret.name: *text
+      bundle.secret.key: *text
+      trustNamespace: *text
+    asserts:
+      - failedTemplate:
+          errorPattern: "/ca/name'"
+      - failedTemplate:
+          errorPattern: "/ca/duration'"
+      - failedTemplate:
+          errorPattern: "/ca/renewBefore'"
+      - failedTemplate:
+          errorPattern: "/certManager/serviceAccount/name'"
+      - failedTemplate:
+          errorPattern: "/certManager/serviceAccount/namespace'"
+      - failedTemplate:
+          errorPattern: "/maxDuration'"
+      - failedTemplate:
+          errorPattern: "/bundle/name'"
+      - failedTemplate:
+          errorPattern: "/bundle/key'"
+      - failedTemplate:
+          errorPattern: "/bundle/secret/name'"
+      - failedTemplate:
+          errorPattern: "/bundle/secret/key'"
+      - failedTemplate:
+          errorPattern: "/trustNamespace'"
+
+  - it: the schema checks every item of a list
+    template: templates/issuance.yaml
+    set:
+      issuance:
+        - name: web
+          namespaces:
+            - &item "x\"\n---\ny: 'z'"
+          dnsNames:
+            - *item
+      bundle.namespaces:
+        - *item
+      bundle.secret.namespaces:
+        - *item
+    asserts:
+      - failedTemplate:
+          errorPattern: "/issuance/0/namespaces/0'"
+      - failedTemplate:
+          errorPattern: "/issuance/0/dnsNames/0'"
+      - failedTemplate:
+          errorPattern: "/bundle/namespaces/0'"
+      - failedTemplate:
+          errorPattern: "/bundle/secret/namespaces/0'"
+
+  - it: namespaces with a wildcard are accepted and stay in the policy
+    template: templates/issuance.yaml
+    documentIndex: 0
+    set:
+      maxDuration: 2160h
+      issuance:
+        - name: web
+          namespaces:
+            - app
+            - team-*
+            - "*-web"
+          dnsNames:
+            - web.app.svc
+            - web.app.svc.cluster.local
+    asserts:
+      - equal:
+          path: spec.selector.namespace.matchNames
+          value:
+            - app
+            - team-*
+            - "*-web"
+      - equal:
+          path: spec.allowed.dnsNames.values
+          value:
+            - web.app.svc
+            - web.app.svc.cluster.local
+      - equal:
+          path: spec.allowed.commonName.validations[0].rule
+          value: self in ["web.app.svc","web.app.svc.cluster.local"]
+      - equal:
+          path: spec.constraints.maxDuration
+          value: 2160h
+
+  - it: names of digits stay text
+    template: templates/bundle.yaml
+    set:
+      ca.name: "12"
+      bundle.name: "34"
+      bundle.key: "56"
+      bundle.namespaces:
+        - "78"
+    asserts:
+      - equal:
+          path: metadata.name
+          value: "34"
+      - equal:
+          path: spec.sources[0].secret.name
+          value: "12"
+      - equal:
+          path: spec.target.configMap.key
+          value: "56"
+      - equal:
+          path: spec.target.namespaceSelector.matchExpressions[0].values
+          value:
+            - "78"

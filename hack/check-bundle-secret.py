@@ -10,8 +10,8 @@ name and only a Secret target, reads only `tls.crt`, and refuses the unsafe comb
 WHAT IT CHECKS (each by rendering the real chart with helm; needs helm and pyyaml).
   1. Default values: no Bundle at all, as before (the ConfigMap Bundle needs `bundle.namespaces`).
   2. Enabled: a second Bundle named `bundle.secret.name`, only a Secret target (key `bundle.secret.key`),
-     the same namespaces, source `tls.crt` of the CA Secret; the first Bundle is byte-for-byte what
-     it is with the option off.
+     the same namespaces, source `tls.crt` of the CA Secret; the first Bundle is the same as
+     with the option off.
   3. No Bundle in any render, whatever the values, names `tls.key`.
   4. Refusals, each naming its key: enabled without a name; a name equal to `ca.name`, `bundle.name`
      or `<ca.name>-bootstrap` (also with non-default names); no namespaces; the release namespace in
@@ -19,7 +19,7 @@ WHAT IT CHECKS (each by rendering the real chart with helm; needs helm and pyyam
   5. The schema: `bundle.secret` is closed, every string in it has `maxLength`, and the schema uses no
      if/then/else/oneOf/anyOf/allOf/not anywhere.
   6. With --baseline DIR (a chart directory of the previous release, e.g. from `git archive`): the
-     default render is byte-identical to that chart's, for three value sets.
+     default render has the same objects as that chart's, for three value sets.
 
 SELF-TEST. Before judging the chart, the detector for rule 3 runs on a mutant (a Bundle reading
 `tls.key`) and on a control (one reading `tls.crt`). If the mutant passes or the control fails, the
@@ -150,7 +150,7 @@ def main():
             default_bundles = bundles(d.stdout)
             if default_bundles:
                 errors.append("default render: expected no Bundle at all (bundle.namespaces is empty and bundle.secret is off)")
-        # the ConfigMap Bundle only renders with namespaces; use it for the byte comparison
+        # the ConfigMap Bundle only renders with namespaces; use it for the comparison
         with_cm = ["bundle.namespaces={app}"]
         off = render(chart, with_cm)
         on = render(chart, with_cm + good)
@@ -219,7 +219,7 @@ def main():
             if render(chart, sets).returncode == 0:
                 errors.append(f"schema: {label} was NOT refused")
 
-        # 6. byte identity with the previous release
+        # 6. the same objects as the previous release
         if args.baseline:
             Path(work, "base").mkdir()
             base = stage(Path(args.baseline), work + "/base")
@@ -229,7 +229,7 @@ def main():
                 a, b = render(base, sets), render(chart, sets)
                 if a.returncode or b.returncode:
                     errors.append(f"baseline compare {sets}: a render failed: {(a.stderr + b.stderr).strip()[:200]}")
-                elif a.stdout != b.stdout:
+                elif docs(a.stdout) != docs(b.stdout):
                     errors.append(f"baseline compare {sets}: the default render CHANGED")
 
     if errors:

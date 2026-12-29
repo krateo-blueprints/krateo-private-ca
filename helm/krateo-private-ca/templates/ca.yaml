@@ -5,7 +5,7 @@
 apiVersion: cert-manager.io/v1
 kind: Issuer
 metadata:
-  name: {{ $bootstrap }}
+  name: {{ $bootstrap | quote }}
   namespace: {{ $ns }}
   labels:
     {{- include "krateo-private-ca.labels" . | nindent 4 }}
@@ -15,43 +15,43 @@ spec:
 apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
-  name: {{ .Values.ca.name }}
+  name: {{ .Values.ca.name | quote }}
   namespace: {{ $ns }}
   labels:
     {{- include "krateo-private-ca.labels" . | nindent 4 }}
 spec:
   isCA: true
   commonName: {{ .Values.ca.commonName | quote }}
-  secretName: {{ .Values.ca.name }}
-  duration: {{ .Values.ca.duration }}
-  renewBefore: {{ .Values.ca.renewBefore }}
+  secretName: {{ .Values.ca.name | quote }}
+  duration: {{ .Values.ca.duration | quote }}
+  renewBefore: {{ .Values.ca.renewBefore | quote }}
   privateKey:
-    algorithm: {{ .Values.ca.privateKey.algorithm }}
+    algorithm: {{ .Values.ca.privateKey.algorithm | quote }}
     size: {{ .Values.ca.privateKey.size }}
     # Renewal keeps the key, so the CA's public key (what every trust bundle pins) never changes.
     rotationPolicy: Never
   issuerRef:
     group: cert-manager.io
     kind: Issuer
-    name: {{ $bootstrap }}
+    name: {{ $bootstrap | quote }}
 ---
 # The issuer every service certificate references.
 apiVersion: cert-manager.io/v1
 kind: ClusterIssuer
 metadata:
-  name: {{ .Values.ca.name }}
+  name: {{ .Values.ca.name | quote }}
   labels:
     {{- include "krateo-private-ca.labels" . | nindent 4 }}
 spec:
   ca:
-    secretName: {{ .Values.ca.name }}
+    secretName: {{ .Values.ca.name | quote }}
 ---
 # With the built-in approver off, even the CA's own request needs a policy: this one approves only
 # the CA certificate above, from the bootstrap Issuer, in this namespace.
 apiVersion: policy.cert-manager.io/v1alpha1
 kind: CertificateRequestPolicy
 metadata:
-  name: {{ $bootstrap }}
+  name: {{ $bootstrap | quote }}
   labels:
     {{- include "krateo-private-ca.labels" . | nindent 4 }}
 spec:
@@ -68,7 +68,7 @@ spec:
     issuerRef:
       group: cert-manager.io
       kind: Issuer
-      name: {{ $bootstrap }}
+      name: {{ $bootstrap | quote }}
     namespace:
       matchNames:
         - {{ $ns }}
@@ -76,7 +76,7 @@ spec:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
-  name: {{ $bootstrap }}-policy
+  name: {{ printf "%s-policy" $bootstrap | quote }}
   labels:
     {{- include "krateo-private-ca.labels" . | nindent 4 }}
 rules:
@@ -87,19 +87,19 @@ rules:
     verbs:
       - use
     resourceNames:
-      - {{ $bootstrap }}
+      - {{ $bootstrap | quote }}
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
-  name: {{ $bootstrap }}-policy
+  name: {{ printf "%s-policy" $bootstrap | quote }}
   labels:
     {{- include "krateo-private-ca.labels" . | nindent 4 }}
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
-  name: {{ $bootstrap }}-policy
+  name: {{ printf "%s-policy" $bootstrap | quote }}
 subjects:
   - kind: ServiceAccount
-    name: {{ .Values.certManager.serviceAccount.name }}
-    namespace: {{ .Values.certManager.serviceAccount.namespace }}
+    name: {{ .Values.certManager.serviceAccount.name | quote }}
+    namespace: {{ .Values.certManager.serviceAccount.namespace | quote }}
