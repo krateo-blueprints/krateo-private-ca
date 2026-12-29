@@ -2,13 +2,13 @@
 {{- range .Values.issuance }}
 {{- $policy := printf "%s-%s" $.Values.ca.name .name }}
 ---
-# What the CA may sign for "{{ .name }}": only these exact DNS names, only from these namespaces,
+# What the CA may sign for {{ .name | quote }}: only these exact DNS names, only from these namespaces,
 # only as a server leaf (never a CA), never longer than maxDuration. Anything else in a request
 # (another name, an IP, a URI, client auth, isCA) is denied.
 apiVersion: policy.cert-manager.io/v1alpha1
 kind: CertificateRequestPolicy
 metadata:
-  name: {{ $policy }}
+  name: {{ $policy | quote }}
   labels:
     {{- include "krateo-private-ca.labels" $ | nindent 4 }}
 spec:
@@ -16,11 +16,13 @@ spec:
     isCA: false
     commonName:
       validations:
-        - rule: self in {{ toJson .dnsNames }}
+        - rule: {{ printf "self in %s" (toJson .dnsNames) | quote }}
           message: the common name, if set, must be one of the allowed DNS names
     dnsNames:
       values:
-        {{- toYaml .dnsNames | nindent 8 }}
+        {{- range .dnsNames }}
+        - {{ . | quote }}
+        {{- end }}
       required: true
     usages:
       - digital signature
@@ -28,21 +30,23 @@ spec:
       - server auth
   {{- with $.Values.maxDuration }}
   constraints:
-    maxDuration: {{ . }}
+    maxDuration: {{ . | quote }}
   {{- end }}
   selector:
     issuerRef:
       group: cert-manager.io
       kind: ClusterIssuer
-      name: {{ $.Values.ca.name }}
+      name: {{ $.Values.ca.name | quote }}
     namespace:
       matchNames:
-        {{- toYaml .namespaces | nindent 8 }}
+        {{- range .namespaces }}
+        - {{ . | quote }}
+        {{- end }}
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
-  name: {{ $policy }}-policy
+  name: {{ printf "%s-policy" $policy | quote }}
   labels:
     {{- include "krateo-private-ca.labels" $ | nindent 4 }}
 rules:
@@ -53,20 +57,20 @@ rules:
     verbs:
       - use
     resourceNames:
-      - {{ $policy }}
+      - {{ $policy | quote }}
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
-  name: {{ $policy }}-policy
+  name: {{ printf "%s-policy" $policy | quote }}
   labels:
     {{- include "krateo-private-ca.labels" $ | nindent 4 }}
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
-  name: {{ $policy }}-policy
+  name: {{ printf "%s-policy" $policy | quote }}
 subjects:
   - kind: ServiceAccount
-    name: {{ $.Values.certManager.serviceAccount.name }}
-    namespace: {{ $.Values.certManager.serviceAccount.namespace }}
+    name: {{ $.Values.certManager.serviceAccount.name | quote }}
+    namespace: {{ $.Values.certManager.serviceAccount.namespace | quote }}
 {{- end }}

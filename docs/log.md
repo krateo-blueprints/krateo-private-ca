@@ -22,3 +22,9 @@ own name (off by default; the ConfigMap Bundle and the default render are unchan
 refuses a missing name, a name equal to `ca.name`, `bundle.name` or the bootstrap Issuer name, no
 namespaces, and the release namespace in the list. trust-manager needs `secretTargets.enabled` and the
 name in `authorizedSecrets`: see [configuration](configuration.md).
+
+## 2026-12-29 — 0.2.2
+
+Text fields are checked and quoted: names, namespaces, keys and durations have a pattern and a maximum
+length in `values.schema.json`, and the templates quote them, lists item by item. The rendered objects
+are unchanged. `issuance[].namespaces` keeps the wildcard `*` that approver-policy accepts (`team-*`).

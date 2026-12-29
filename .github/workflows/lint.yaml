@@ -39,6 +39,8 @@ jobs:
           python3 hack/check-schema-required.py
           # The optional Secret copy of the CA certificate: safe names and namespaces, closed schema, default untouched.
           python3 hack/check-bundle-secret.py
+          # Text fields are checked by the schema and quoted by the templates; every list keeps its items.
+          python3 hack/check-text-fields.py
           sed -i "s/CHART_VERSION/0.0.0-ci/g" helm/krateo-private-ca/Chart.yaml
           # The layout guard must refuse a release namespace that is not the trust namespace.
           if helm template r helm/krateo-private-ca -n not-cert-manager >/dev/null 2>&1; then
@@ -77,11 +79,11 @@ jobs:
           helm plugin install https://github.com/helm-unittest/helm-unittest --version 1.2.1
           sed -i "s/CHART_VERSION/0.0.0-ci/g" helm/krateo-private-ca/Chart.yaml
           out=$(helm unittest helm/krateo-private-ca | tee /dev/stderr)
-          grep -qE 'Tests: +9 passed, 9 total' <<< "$out" || { echo "::error::expected 9 passing tests"; exit 1; }
+          grep -qE 'Tests: +13 passed, 13 total' <<< "$out" || { echo "::error::expected 13 passing tests"; exit 1; }
           # and the check is what refuses: without it exactly the seven tests that expect a refusal fail
           cp -R helm/krateo-private-ca /tmp/without && echo '{{/* removed */}}' > /tmp/without/templates/once.yaml
           out=$(helm unittest /tmp/without | tee /dev/stderr || true)
-          grep -qE 'Tests: +7 failed, 2 passed, 9 total' <<< "$out" || { echo "::error::expected 7 failing tests without the check"; exit 1; }
+          grep -qE 'Tests: +7 failed, 6 passed, 13 total' <<< "$out" || { echo "::error::expected 7 failing tests without the check"; exit 1; }
 
   lint:
     runs-on: ubuntu-latest
